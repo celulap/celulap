@@ -122,7 +122,13 @@ app.get('/api/ice', requireAuth, (req, res) => {
   res.json({ iceServers });
 });
 
-app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html' }));
+// Pages are always re-checked; versioned files (?v=…) can be cached for a long time.
+app.use(express.static(path.join(__dirname, 'public'), {
+  index: 'index.html',
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
 
 // ---------- signaling over WebSocket ----------
 const server = http.createServer(app);

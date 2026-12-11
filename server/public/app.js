@@ -24,6 +24,7 @@
     th: 'ไทย', 'zh-CN': '简体中文', 'zh-TW': '繁體中文', ja: '日本語', ko: '한국어', tl: 'Filipino', sw: 'Kiswahili'
   };
   const RTL = new Set(['ar', 'fa', 'ur']);
+  const VERSION = '1.1.0'; // bump on every release so browsers fetch fresh files
   // English for messages created in code (page text keeps its own English).
   const EN = {
     noSessions: 'No sessions yet.', historyOff: 'History is off.', gotHelp: 'Got help', helped: 'Helped',
@@ -82,7 +83,7 @@
     if (code === 'en' || window.CELULAP_I18N[code]) return Promise.resolve(window.CELULAP_I18N[code] || {});
     return new Promise((resolve) => {
       const sc = document.createElement('script');
-      sc.src = 'i18n/' + code + '.js';
+      sc.src = 'i18n/' + code + '.js?v=' + VERSION;
       sc.onload = () => resolve(window.CELULAP_I18N[code] || {});
       sc.onerror = () => resolve({}); // offline or missing → stay in English
       document.head.appendChild(sc);
