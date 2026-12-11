@@ -54,11 +54,12 @@
       ],
       "icon": "build/icon.png",
       "category": "public.app-category.utilities",
-      "hardenedRuntime": true,
+      "hardenedRuntime": false,
       "extendInfo": {
         "NSScreenCaptureUsageDescription": "Celulap shares your screen only after you approve a helper's request."
       },
-      "artifactName": "Celulap.${ext}"
+      "artifactName": "Celulap.${ext}",
+      "identity": null
     },
     "linux": {
       "target": [
