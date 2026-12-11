@@ -1,0 +1,91 @@
+
+// ===== EDIT THESE LINKS =====
+const GITHUB = "celulap/celulap";   // ← your GitHub username/repo
+const LINKS = {
+  win:   "https://github.com/" + GITHUB + "/releases/latest/download/Celulap-Setup.exe",
+  mac:   "https://github.com/" + GITHUB + "/releases/latest/download/Celulap.dmg",
+  linux: "https://github.com/" + GITHUB + "/releases/latest/download/Celulap.AppImage",
+  web:   "https://app.celulap.com",          // ← your app server address
+  paypal:"https://www.paypal.com/donate/?hosted_button_id=WZDR2KVGXYCCN" // your PayPal Donate button
+};
+const PAYPAL = {
+  clientId: "BAAdxyVLc9y1Sk9KuGwMbUNu9kGDtW3wne71fxKeRHNmT54TzNHm2Db_hwUfjyNjgrfzKfPReu_CVvs83g",
+  hostedButtonId: "YOUR_HOSTED_BUTTON_ID"   // from PayPal's snippet: paypal.HostedButtons({ hostedButtonId: "..." })
+};
+// ============================
+
+// PayPal button: the SDK (~100 KB) loads only when the donate section is about to be seen,
+// so the rest of the page stays instant on slow connections. If it can't load, the plain link stays.
+(function(){
+  if (!PAYPAL.clientId || PAYPAL.hostedButtonId.startsWith("YOUR_")) return;
+  const box = document.getElementById("donate");
+  let started = false;
+  function load(){
+    if (started) return; started = true;
+    const s = document.createElement("script");
+    s.src = "https://www.paypal.com/sdk/js?client-id=" + encodeURIComponent(PAYPAL.clientId) +
+            "&components=hosted-buttons&enable-funding=venmo&currency=USD";
+    s.async = true;
+    s.onload = () => {
+      try {
+        paypal.HostedButtons({ hostedButtonId: PAYPAL.hostedButtonId })
+          .render("#ppContainer")
+          .then(() => box.classList.add("pp-ready"))
+          .catch(() => {});
+      } catch (e) {}
+    };
+    document.head.appendChild(s);
+  }
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "400px" });
+    io.observe(box);
+  } else load();
+})();
+// Until the Windows/Mac apps are published on GitHub, send everyone to the web app.
+const DESKTOP_READY = false; // ← change to true after the first GitHub Release has the installers
+if (!DESKTOP_READY) {
+  document.querySelectorAll('[data-link="win"],[data-link="mac"]').forEach(a => {
+    a.textContent = T.comingSoon; a.removeAttribute("data-link"); a.classList.remove("btn-main"); a.classList.add("btn-out");
+    a.setAttribute("aria-disabled", "true"); a.href = "#download"; a.onclick = (e) => e.preventDefault();
+  });
+  const ll = document.getElementById("linuxLine"); if (ll) ll.textContent = T.desktopSoon;
+}
+document.querySelectorAll("[data-link]").forEach(a => a.href = LINKS[a.dataset.link]);
+// Donate: only show buttons once a real PayPal ID is filled in.
+const PP_LINK_READY = !LINKS.paypal.includes("YOUR_BUTTON_ID");
+const PP_SDK_READY = !PAYPAL.hostedButtonId.startsWith("YOUR_");
+if (PP_LINK_READY) document.getElementById("ppBtn").href = LINKS.paypal;
+else if (!PP_SDK_READY) { const b = document.getElementById("ppBtn"); const p = document.createElement("p"); p.className = "small"; p.style.color = "#d6eef0"; p.textContent = T.donSoon; b.replaceWith(p); }
+else document.getElementById("ppBtn").remove();
+document.getElementById("yr").textContent = new Date().getFullYear();
+
+// Detect the visitor's system so the big button goes straight to the right file.
+const ua = navigator.userAgent;
+const os = /CrOS/.test(ua) ? "cros" : /Mac/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac" : /Win/.test(ua) ? "win" : null;
+const names = { win: "Windows", mac: "Mac", cros: "Chromebook" };
+if (os) {
+  const main = document.getElementById("mainBtn");
+  const useWeb = os === "cros" || !DESKTOP_READY;
+  main.href = useWeb ? LINKS.web : LINKS[os];
+  main.textContent = useWeb ? "▶ " + T.openApp : "⬇ " + T.dlFor.replace("{os}", names[os]);
+  const hint = document.getElementById("mainHint");
+  if (DESKTOP_READY) { hint.textContent = T.notOn.replace("{os}", names[os]) + " "; const a = document.createElement("a"); a.href = "#download"; a.textContent = T.otherSystems; hint.appendChild(a); }
+  else hint.textContent = T.browserNote;
+  document.getElementById("detected").textContent = T.detected.replace("{os}", names[os]);
+  const card = document.querySelector('[data-os="' + os + '"]');
+  card.classList.add("me");
+  card.parentNode.prepend(card);
+} else if (!DESKTOP_READY) {
+  const main = document.getElementById("mainBtn");
+  main.href = LINKS.web; main.textContent = "▶ " + T.openApp;
+}
+
+// Calm mode (remembered on this device only)
+const calm = document.getElementById("calm");
+function setCalm(on){ document.body.classList.toggle("calm", on); calm.setAttribute("aria-pressed", on); calm.textContent = on ? T.calm + " ✓" : T.calm; try{localStorage.setItem("calm", on?"1":"0")}catch(e){} }
+calm.onclick = () => setCalm(!document.body.classList.contains("calm"));
+try{ if(localStorage.getItem("calm")==="1") setCalm(true) }catch(e){}
+
+// Language menu: each language has its own page (good for Google in every country).
+const lp = document.getElementById("langPick");
+if (lp) lp.onchange = () => { try { localStorage.setItem("site-lang", lp.value); } catch (e) {} location.href = lp.value === "en" ? "/" : "/" + lp.value + "/"; };

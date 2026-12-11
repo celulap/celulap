@@ -1,0 +1,83 @@
+{
+  "name": "celulap",
+  "productName": "Celulap",
+  "version": "1.0.0",
+  "description": "Private, consent-first remote help",
+  "main": "main.js",
+  "author": "Celulap",
+  "license": "UNLICENSED",
+  "scripts": {
+    "copy-ui": "node scripts/copy-ui.js",
+    "start": "npm run copy-ui && electron .",
+    "dist:win": "npm run copy-ui && electron-builder --win --publish never",
+    "dist:mac": "npm run copy-ui && electron-builder --mac --publish never",
+    "dist:linux": "npm run copy-ui && electron-builder --linux --publish never"
+  },
+  "dependencies": {
+    "@nut-tree-fork/nut-js": "^4.2.6"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.celulap.desktop",
+    "productName": "Celulap",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "banner.html",
+      "ui/**",
+      "package.json",
+      "celulap.config.json"
+    ],
+    "asar": true,
+    "compression": "maximum",
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Celulap-Setup.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities",
+      "hardenedRuntime": true,
+      "extendInfo": {
+        "NSScreenCaptureUsageDescription": "Celulap shares your screen only after you approve a helper's request."
+      },
+      "artifactName": "Celulap.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Celulap.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "celulap",
+        "repo": "celulap"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/celulap/celulap.git"
+  },
+  "homepage": "https://celulap.com"
+}

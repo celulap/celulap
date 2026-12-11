@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+html,body{margin:0;height:100%;font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-app-region:drag;user-select:none}
+body{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 0 14px;color:#fff;background:#b45309;border-radius:10px}
+body.view{background:#0e7c86}
+button{-webkit-app-region:no-drag;font:inherit;background:#fff;color:#b42318;border:0;border-radius:6px;padding:5px 12px;cursor:pointer}
+</style></head>
+<body><span id="t">Celulap session active</span><button id="b">Stop</button>
+<script>
+const p = new URLSearchParams(location.search);
+const ctl = p.get('mode') === 'control';
+document.body.className = ctl ? '' : 'view';
+document.getElementById('t').textContent = p.get('text') || (ctl ? '⚠ ' + p.get('peer') + ' is controlling this computer' : '👁 ' + p.get('peer') + ' is viewing your screen');
+if (p.get('stop')) document.getElementById('b').textContent = p.get('stop');
+document.documentElement.dir = p.get('dir') === 'rtl' ? 'rtl' : 'ltr';
+document.getElementById('b').onclick = () => window.celulapNative.stop();
+</script></body></html>

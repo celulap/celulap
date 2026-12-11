@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celulap — Privacy Policy</title>
+<meta name="theme-color" content="#12355b">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+:root{--navy:#12355b;--teal:#0e7c86;--soft:#e3f4f4;--bg:#f7f9fb;--card:#fff;--text:#1b2733;--muted:#506172;--line:#dbe3ea}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1724;--card:#12233a;--text:#e9eef3;--muted:#a6b6c5;--line:#22364f;--soft:#0f3337}}
+*{box-sizing:border-box}body{margin:0;font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--navy);color:#fff;padding:12px 20px}header a{color:#fff;text-decoration:none;font-weight:800;font-size:20px;display:inline-flex;gap:10px;align-items:center}header img{width:30px;height:30px}
+main{max-width:780px;margin:24px auto;padding:0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+h1{color:var(--navy);margin:0 0 4px}h2{color:var(--navy);font-size:19px;margin:24px 0 6px}
+@media (prefers-color-scheme:dark){h1,h2{color:#bfe3e6}}
+.muted{color:var(--muted)}.small{font-size:14px}
+.hint{background:var(--soft);border-left:6px solid var(--teal);border-radius:12px;padding:14px 18px;margin:14px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;display:block;overflow-x:auto}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+a{color:var(--teal)}
+</style></head>
+<body><header><a href="index.html"><img src="logo.svg" alt=""> Celulap</a></header>
+<main><div class="card">
+<h1>Privacy Policy</h1>
+<p class="muted small">Last updated: December 11, 2026</p>
+
+<div class="hint"><b>The short version</b><br>
+• We <b>can't see your screen</b>, your keyboard or your files. They go straight between the two computers, encrypted.<br>
+• We keep only your <b>username</b>, a <b>scrambled (hashed) password</b> and the <b>day you signed up</b>.<br>
+• <b>No ads, no trackers, no selling data.</b> Ever.<br>
+• Nobody can connect to your computer unless <b>you click Allow</b>.<br>
+• You can <b>delete your account</b> at any time.</div>
+
+<h2>1. Who we are</h2>
+<p>Celulap ("we", "us") provides a remote help app at celulap.com and app.celulap.com. Contact: <b>privacy@celulap.com</b>.</p>
+
+<h2>2. What we collect</h2>
+<table >
+<thead><tr><th>Information</th><th>Why we need it</th><th>How long we keep it</th></tr></thead>
+<tbody>
+<tr><td>Username</td><td>So you can sign in</td><td>Until you delete your account</td></tr>
+<tr><td>Password <b>hash</b> (never the real password)</td><td>To check your password safely</td><td>Until you delete your account</td></tr>
+<tr><td>Sign-up date (day only)</td><td>Basic account record</td><td>Until you delete your account</td></tr>
+<tr><td>Security log entries (see section 5)</td><td>To stop attackers</td><td>30 days</td></tr>
+</tbody></table>
+
+<h2>3. What we do NOT collect</h2>
+<p>We never receive or store: images or video of your screen, what you type, mouse movements, your files, a record of who connected to whom, cookies for tracking, analytics or advertising IDs. Normal use does not put your IP address in any log.</p>
+
+<h2>4. How a session works</h2>
+<p>When you ask for help, you get a one-time 9-digit code that expires in 10 minutes. When a helper enters it, you choose <b>Deny</b>, <b>View</b> or <b>Control</b>. The video, mouse and keyboard then travel <b>directly and encrypted</b> (WebRTC with DTLS-SRTP) between the two devices. Our server only introduces the two sides. A banner is shown the whole time, and you can stop at any moment.</p>
+<p>To connect the two devices, your device may contact a public "STUN" server (by default run by Google), which sees your public IP address. If a direct connection is impossible, traffic may pass through a relay ("TURN") server. Relays only handle encrypted data they cannot read.</p>
+
+<h2>5. Security protection</h2>
+<p>To protect users, Celulap has security traps (for example fake admin pages or fake "admin" accounts) that normal users never touch. If a device touches a trap, we record its IP address, the time and which trap, and may block it for 24 hours. These records are deleted automatically after 30 days.</p>
+
+<h2>6. What the administrator can see</h2>
+<p>The Celulap administrator can see usernames, sign-up dates, who is online, and which two usernames are in a session <b>while it is happening</b> (kept in memory only, never saved), so abuse can be stopped. The administrator can disable, sign out, reset or delete accounts. The administrator <b>cannot</b> see your password, screen, keystrokes or files.</p>
+
+<h2>7. Information on your own device</h2>
+<p>Your sign-in token is kept only while the app or tab is open. Session history is <b>off by default</b>; if you turn it on, it stays only on that device and you can clear it at any time. The website remembers "Calm mode" on your device only.</p>
+
+<h2>8. Donations</h2>
+<p>Donations are handled by PayPal on PayPal's own systems. We never receive your card or bank details. PayPal's privacy policy applies to your payment.</p>
+
+<h2>9. Sharing</h2>
+<p>We do not sell, rent or share your information. We may share information only if the law requires it (for example a valid court order), and only what we actually have, as listed in section 2.</p>
+
+<h2>10. Your rights</h2>
+<p>You can change your password or delete your account any time from <b>Account</b> in the app. Deleting removes your username and password hash from our server immediately. For anything else, including access, correction or deletion requests under laws such as the GDPR (Europe/UK) or CCPA (California), email <b>privacy@celulap.com</b>. We will reply within 30 days.</p>
+
+<h2>11. Security</h2>
+<p>Passwords are protected with scrypt hashing and a unique salt. Connections use HTTPS and end-to-end encryption. Repeated wrong passwords and suspicious activity are slowed down and blocked. No system is 100% secure, but we design Celulap to hold as little data as possible, so there is very little to steal.</p>
+
+<h2>12. Children</h2>
+<p>Celulap is not directed at children under 13, and we do not knowingly collect information from them. If you believe a child has created an account, contact us and we will delete it.</p>
+
+<h2>13. Stay safe</h2>
+<p>Only share a code with someone you know and contacted yourself. Real companies will not call you out of the blue to "fix" your computer. If anything feels wrong, press <b>Stop</b>.</p>
+
+<h2>14. Changes</h2>
+<p>If we change this policy, we will update the date at the top. Big changes will be shown in the app.</p>
+
+<p><a href="index.html">← Back to Celulap</a></p>
+</div></main></body></html>

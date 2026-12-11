@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Celulap Admin</title>
+<link rel="stylesheet" href="panel.css">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/logo.svg" alt=""> Celulap <span class="pill">Admin</span></div>
+  <button id="out" class="ghost hidden">Sign out</button>
+</header>
+
+<!-- Sign in -->
+<section id="login" class="card narrow">
+  <h1>Admin sign-in</h1>
+  <form id="loginForm">
+    <label>Admin password <input id="pw" type="password" autocomplete="current-password" required></label>
+    <label id="codeWrap" class="hidden">6-digit code from your authenticator app <input id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+    <button class="primary" type="submit">Sign in</button>
+    <p id="loginErr" class="err" aria-live="polite"></p>
+  </form>
+  <p class="muted small">Wrong passwords are treated like an attack: 5 tries and that address is blocked for 24 hours.</p>
+</section>
+
+<main id="app" class="hidden">
+  <nav class="tabs" role="tablist">
+    <button data-tab="overview" class="on">📊 Overview</button>
+    <button data-tab="users">👤 Users</button>
+    <button data-tab="sessions">🔴 Live sessions</button>
+    <button data-tab="security">🍯 Security</button>
+    <button data-tab="settings">⚙️ Settings</button>
+  </nav>
+
+  <section id="t-overview" class="tab">
+    <div class="stats" id="stats"></div>
+    <p class="muted small">Updates every 10 seconds. You can never see anyone's screen or password: the server doesn't have them.</p>
+  </section>
+
+  <section id="t-users" class="tab hidden">
+    <div class="row"><input id="q" placeholder="Search usernames…" autocomplete="off"><span id="ucount" class="muted"></span></div>
+    <div class="tablewrap"><table><thead><tr><th>Username</th><th>Joined</th><th>Status</th><th>Actions</th></tr></thead><tbody id="users"></tbody></table></div>
+    <div id="tempBox" class="notice hidden"></div>
+  </section>
+
+  <section id="t-sessions" class="tab hidden">
+    <p class="muted">Live connections right now. This list exists only in memory and is never saved.</p>
+    <div class="tablewrap"><table><thead><tr><th>Getting help</th><th>Helper</th><th>Access</th><th>Running for</th><th></th></tr></thead><tbody id="sessions"></tbody></table></div>
+  </section>
+
+  <section id="t-security" class="tab hidden">
+    <div class="grid2">
+      <div class="card"><h2>Trap hits (30 days)</h2><div id="byTrap"></div></div>
+      <div class="card"><h2>Block an address</h2>
+        <form id="blockForm" class="row"><input id="blockIp" placeholder="e.g. 203.0.113.7" required><button class="danger" type="submit">Block 24 h</button></form>
+        <p class="muted small">Blocked addresses can't sign in or connect.</p>
+      </div>
+    </div>
+    <div class="card"><h2>🚫 Blocked right now</h2><div class="tablewrap"><table><thead><tr><th>Address</th><th>Why</th><th>Until</th><th></th></tr></thead><tbody id="bans"></tbody></table></div></div>
+    <div class="card"><h2>Recent trap events</h2><div class="tablewrap"><table><thead><tr><th>When</th><th>Address</th><th>Trap</th><th>Detail</th></tr></thead><tbody id="events"></tbody></table></div></div>
+    <div class="card"><h2>Admin activity</h2><div class="tablewrap"><table><thead><tr><th>When</th><th>Address</th><th>Action</th></tr></thead><tbody id="adminLog"></tbody></table></div></div>
+  </section>
+
+  <section id="t-settings" class="tab hidden">
+    <div class="card">
+      <h2>New sign-ups</h2>
+      <p class="muted">Pause sign-ups during an attack. Existing users can still sign in.</p>
+      <label class="switch"><input id="signups" type="checkbox"> <span id="signupsTxt"></span></label>
+    </div>
+    <div class="card">
+      <h2>2-step login for admin</h2>
+      <p class="muted">Adds a 6-digit code from an app like Google Authenticator, Microsoft Authenticator or Authy. Strongly recommended.</p>
+      <div id="tfaOff">
+        <button id="tfaStart" class="primary">Turn on 2-step login</button>
+        <div id="tfaSetup" class="hidden">
+          <ol>
+            <li>Open your authenticator app → <b>+</b> → <b>Enter a setup key</b>.</li>
+            <li>Account name: <code>Celulap admin</code>. Key: <code id="tfaSecret" class="key"></code></li>
+            <li>Type the 6-digit code it shows:</li>
+          </ol>
+          <form id="tfaConfirm" class="row"><input id="tfaCode" inputmode="numeric" maxlength="6" required placeholder="123456"><button class="primary" type="submit">Confirm</button></form>
+        </div>
+      </div>
+      <div id="tfaOn" class="hidden">
+        <p>✅ 2-step login is <b>on</b>.</p>
+        <form id="tfaOffForm" class="row"><input id="tfaOffPw" type="password" placeholder="Admin password" required><button class="ghost" type="submit">Turn off</button></form>
+      </div>
+      <p id="tfaMsg" class="err"></p>
+    </div>
+    <div class="card">
+      <h2>Lost a device?</h2>
+      <p class="muted">Signs out every admin session everywhere, including this one.</p>
+      <button id="killAdmins" class="danger">Sign out all admins</button>
+    </div>
+  </section>
+</main>
+<script src="panel.js"></script>
+</body>
+</html>

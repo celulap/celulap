@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Celulap — private remote help</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#12355b">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="logo.svg" alt=""> Celulap <small data-i18n="tagline">private remote help</small></div>
+    <div class="top-right">
+      <label class="lang"><span class="sr" data-i18n="language">Language</span>🌐 <select id="langSel" aria-label="Language"></select></label>
+      <div id="whoami" class="who hidden">
+        <span id="whoName"></span>
+        <button id="btnAccount" class="link" data-i18n="account">Account</button>
+        <button id="btnLogout" class="link" data-i18n="signOut">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live-session banner: always visible to the person being helped -->
+  <div id="hostBanner" class="banner hidden" role="alert">
+    <span id="hostBannerText"></span>
+    <span class="banner-actions">
+      <button id="btnToView" class="ghost hidden" data-i18n="toView">Switch to view only</button>
+      <button id="btnToControl" class="ghost hidden" data-i18n="toControl">Allow control</button>
+      <button id="btnHostStop" class="danger" data-i18n="stopNow">Stop now</button>
+    </span>
+  </div>
+
+  <main>
+    <!-- Sign in / create account -->
+    <section id="viewAuth" class="card narrow">
+      <h1 data-i18n="welcome">Welcome to Celulap</h1>
+      <p class="muted" data-i18n="intro">Private, consent-first remote help. Nobody can see or control a computer unless the person sitting at it says yes, every time.</p>
+      <div class="tabs">
+        <button id="tabLogin" class="tab active" data-i18n="signIn">Sign in</button>
+        <button id="tabSignup" class="tab" data-i18n="createAccount">Create account</button>
+      </div>
+      <form id="authForm" autocomplete="on">
+        <label><span data-i18n="username">Username</span>
+          <input id="authUser" name="username" autocomplete="username" required minlength="3" maxlength="32">
+        </label>
+        <label><span data-i18n="password">Password</span>
+          <input id="authPass" name="password" type="password" autocomplete="current-password" required minlength="10">
+        </label>
+        <label id="confirmWrap" class="hidden"><span data-i18n="confirmPassword">Confirm password</span>
+          <input id="authPass2" type="password" autocomplete="new-password" minlength="10">
+        </label>
+        <!-- Honeypot: invisible to people; bots fill it in and get blocked -->
+        <div class="hp" aria-hidden="true"><label>Website <input id="authWebsite" name="website" tabindex="-1" autocomplete="off"></label></div>
+        <p id="pwHint" class="hint hidden" data-i18n="pwHint">At least 10 characters, with a letter and a number. Only you know it — we store a one-way hash, never the password.</p>
+        <button id="authSubmit" type="submit" class="primary" data-i18n="signIn">Sign in</button>
+        <p id="authError" class="error" aria-live="polite"></p>
+        <p class="muted small"><span data-i18n="agree">By using Celulap you agree to our</span> <a href="privacy.html" data-i18n="privacyPolicy">Privacy Policy</a>.</p>
+      </form>
+    </section>
+
+    <!-- Home -->
+    <section id="viewHome" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h2 data-i18n="getHelp">Get help</h2>
+          <p class="muted" data-i18n="getHelpDesc">Share a one-time code with someone you trust. You'll be asked to approve before they can see anything.</p>
+          <button id="btnGetHelp" class="primary" data-i18n="getCode">Get a code</button>
+          <div id="codeBox" class="codebox hidden">
+            <div class="muted" data-i18n="yourCode">Your code</div>
+            <div id="codeValue" class="code" dir="ltr"></div>
+            <div id="codeTimer" class="muted small"></div>
+            <button id="btnCancelCode" class="ghost" data-i18n="cancel">Cancel</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 data-i18n="helpSomeone">Help someone</h2>
+          <p class="muted" data-i18n="helpDesc">Enter the code they read to you. They'll choose whether you can view or control.</p>
+          <form id="joinForm">
+            <input id="joinCode" inputmode="numeric" placeholder="123 456 789" maxlength="11" autocomplete="off" required dir="ltr">
+            <button type="submit" class="primary" data-i18n="connect">Connect</button>
+          </form>
+          <p id="joinStatus" class="muted" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row-between">
+          <h2 data-i18n="history">Your session history</h2>
+          <div>
+            <label class="inline"><input id="histToggle" type="checkbox"> <span data-i18n="keepHistory">Keep history on this device</span></label>
+            <button id="btnClearHist" class="link" data-i18n="clear">Clear</button>
+          </div>
+        </div>
+        <p class="muted small" data-i18n="historyNote">Stored only on this device, never on our server. Off by default.</p>
+        <table class="hist"><thead><tr><th data-i18n="colWhen">When</th><th data-i18n="colRole">Role</th><th data-i18n="colWith">With</th><th data-i18n="colAccess">Access</th><th data-i18n="colLength">Length</th></tr></thead>
+          <tbody id="histBody"></tbody></table>
+      </div>
+      <p id="platformNote" class="muted small center"></p>
+    </section>
+
+    <!-- Account -->
+    <section id="viewAccount" class="card narrow hidden">
+      <h2 data-i18n="account">Account</h2>
+      <form id="pwForm">
+        <h3 data-i18n="changePassword">Change password</h3>
+        <input id="pwOld" type="password" data-i18n-ph="currentPassword" placeholder="Current password" autocomplete="current-password" required>
+        <input id="pwNew" type="password" data-i18n-ph="newPassword" placeholder="New password" autocomplete="new-password" required minlength="10">
+        <button class="primary" type="submit" data-i18n="changePassword">Change password</button>
+        <p class="muted small" data-i18n="pwChangeNote">Changing your password signs you out everywhere else.</p>
+      </form>
+      <form id="delForm">
+        <h3 data-i18n="deleteAccount">Delete account</h3>
+        <p class="muted small" data-i18n="deleteNote">Removes your username and password hash from the server permanently.</p>
+        <input id="delPass" type="password" data-i18n-ph="passwordToConfirm" placeholder="Password to confirm" autocomplete="current-password" required>
+        <button class="danger" type="submit" data-i18n="deleteMine">Delete my account</button>
+      </form>
+      <p id="accMsg" class="muted" aria-live="polite"></p>
+      <button id="btnBackHome" class="link" data-i18n="back">← Back</button>
+    </section>
+
+    <!-- Viewer -->
+    <section id="viewViewer" class="hidden">
+      <div class="viewer-bar">
+        <span id="viewerStatus"></span>
+        <span>
+          <label class="inline small"><span data-i18n="connection">Connection</span>
+            <select id="quality">
+              <option value="auto" data-i18n="qAuto">Auto</option>
+              <option value="low" data-i18n="qLow">Slow internet</option>
+              <option value="high" data-i18n="qHigh">Best quality</option>
+            </select>
+          </label>
+          <button id="btnFullscreen" class="ghost" data-i18n="fullscreen">Full screen</button>
+          <button id="btnViewerEnd" class="danger" data-i18n="endSession">End session</button>
+        </span>
+      </div>
+      <div id="stage" class="stage" tabindex="0">
+        <video id="remoteVideo" autoplay playsinline muted></video>
+      </div>
+    </section>
+  </main>
+
+  <!-- Consent dialog -->
+  <dialog id="consentDlg">
+    <h2 data-i18n="allowAccess">Allow access?</h2>
+    <p><strong id="consentFrom" dir="auto"></strong> <span data-i18n="wantsToConnect">wants to connect to this computer.</span></p>
+    <p class="muted small" data-i18n="onlyYes">Only say yes if you know this person and asked for their help. You can stop at any time.</p>
+    <p id="consentNoControl" class="muted small hidden" data-i18n="noControlNote">Control isn't available in a browser or on ChromeOS. They'll be able to see, not click or type.</p>
+    <p id="consentTimer" class="muted small"></p>
+    <div class="dlg-actions">
+      <button id="btnDeny" class="ghost" data-i18n="deny">Deny</button>
+      <button id="btnAllowView" class="primary" data-i18n="letView">Let them view</button>
+      <button id="btnAllowControl" class="warn" data-i18n="letControl">Let them control</button>
+    </div>
+  </dialog>
+
+  <footer>🔒 <span data-i18n="footer">Screen and keyboard data go straight between the two computers, encrypted. Our server never sees them.</span> <a href="privacy.html" data-i18n="privacy">Privacy</a></footer>
+  <script src="app.js"></script>
+</body>
+</html>

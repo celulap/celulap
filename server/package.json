@@ -1,0 +1,16 @@
+{
+  "name": "celulap-server",
+  "version": "1.0.0",
+  "description": "Celulap account + signaling server. Never sees screen or keyboard data.",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.21.0",
+    "ws": "^8.18.0"
+  }
+}

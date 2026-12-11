@@ -1,0 +1,10 @@
+{
+  "name": "Celulap",
+  "short_name": "Celulap",
+  "description": "Private, consent-first remote help.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f7fa",
+  "theme_color": "#12355b",
+  "icons": [{ "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

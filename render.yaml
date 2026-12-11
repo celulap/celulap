@@ -1,0 +1,25 @@
+# One-click setup on Render.com ("New → Blueprint").
+services:
+  - type: web
+    name: celulap
+    runtime: node
+    rootDir: server
+    plan: starter            # needed for the disk below (keeps accounts safe across restarts)
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: CELULAP_DATA_DIR
+        value: /data
+      - key: CELULAP_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD     # Render asks you to type this during setup
+        sync: false
+      - key: ADMIN_PATH         # your secret admin address, e.g. /manage-pancake-7391
+        sync: false
+    disk:
+      name: celulap-data
+      mountPath: /data
+      sizeGB: 1

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="{{lang}}" dir="{{dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{metaTitle}}</title>
+<meta name="description" content="{{metaDesc}}">
+<meta name="keywords" content="{{metaKeywords}}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="{{url}}">
+{{hreflang}}
+<meta name="theme-color" content="#12355b">
+<meta name="application-name" content="Celulap">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!-- Social sharing (Facebook, WhatsApp, LinkedIn, X) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Celulap">
+<meta property="og:title" content="{{ogTitle}}">
+<meta property="og:description" content="{{metaDesc}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="https://celulap.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ogImageAlt}}">
+<meta property="og:locale" content="{{ogLocale}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ogTitle}}">
+<meta name="twitter:description" content="{{metaDesc}}">
+<meta name="twitter:image" content="https://celulap.com/og-image.png">
+<script type="application/ld+json">{{jsonld}}</script>
+{{style}}
+</head>
+<body>
+<a class="skip" href="#download">{{skip}}</a>
+
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="{{home}}" aria-label="Celulap">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 8 12v18c0 15 10.4 26.6 24 31 13.6-4.4 24-16 24-31V12L32 3z" fill="#14919b"/><rect x="17" y="20" width="30" height="20" rx="3" fill="none" stroke="#fff" stroke-width="3"/><path d="M27 46h10M32 40v6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M30 25v11l3-3 2.2 4.4 2-1-2.2-4.3H39z" fill="#9ff0e6"/></svg>
+      Celulap
+    </a>
+    <ul>
+      <li class="opt"><a href="#how">{{navHow}}</a></li>
+      <li class="opt"><a href="#privacy">{{navPrivacy}}</a></li>
+      <li><a href="#download">{{navDownload}}</a></li>
+      <li><select id="langPick" aria-label="Language">{{langOptions}}</select></li>
+      <li><button id="calm" aria-pressed="false" title="{{calmTitle}}">{{calm}}</button></li>
+    </ul>
+  </div>
+</nav>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <h1>{{h1}}</h1>
+        <p class="lead">{{lead}}</p>
+        <a id="mainBtn" class="btn btn-main" href="#download">⬇ {{downloadBtn}}</a>
+        <p class="small" id="mainHint">{{worksOn}}</p>
+      </div>
+      <svg class="hero-art" viewBox="0 0 300 220" role="img" aria-label="{{ogImageAlt}}">
+        <rect x="20" y="30" width="260" height="160" rx="16" fill="#12355b"/>
+        <rect x="36" y="46" width="228" height="128" rx="8" fill="#e3f4f4"/>
+        <path d="M150 64 112 78v24c0 22 15 38 38 46 23-8 38-24 38-46V78z" fill="#0e7c86"/>
+        <path d="m134 106 12 12 22-24" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="120" y="190" width="60" height="10" rx="5" fill="#12355b"/>
+      </svg>
+    </div>
+    <div class="wrap">
+      <div class="tldr" role="note">
+        <b>{{tldrTitle}}</b>
+        <ul><li>{{tldr1}}</li><li>{{tldr2}}</li><li>{{tldr3}}</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>{{howTitle}}</h2>
+      <p class="small">{{howSub}}</p>
+      <div class="steps">
+        <div class="card step"><h3>{{step1T}}</h3><p>{{step1}}</p></div>
+        <div class="card step"><h3>{{step2T}}</h3><p>{{step2}}</p></div>
+        <div class="card step"><h3>{{step3T}}</h3><p>{{step3}}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Who it's for: real-life uses (and the words people search for) -->
+  <section id="uses">
+    <div class="wrap">
+      <h2>{{usesTitle}}</h2>
+      <p class="small">{{usesSub}}</p>
+      <div class="feats">
+        <div class="card feat"><div class="ico">👵</div><h3>{{use1T}}</h3><p>{{use1}}</p></div>
+        <div class="card feat"><div class="ico">🧑‍💻</div><h3>{{use2T}}</h3><p>{{use2}}</p></div>
+        <div class="card feat"><div class="ico">🏪</div><h3>{{use3T}}</h3><p>{{use3}}</p></div>
+        <div class="card feat"><div class="ico">🎓</div><h3>{{use4T}}</h3><p>{{use4}}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <h2>{{privTitle}}</h2>
+      <p class="small">{{privSub}}</p>
+      <div class="feats">
+        <div class="card feat"><div class="ico">🔒</div><h3>{{f1T}}</h3><p>{{f1}}</p></div>
+        <div class="card feat"><div class="ico">✋</div><h3>{{f2T}}</h3><p>{{f2}}</p></div>
+        <div class="card feat"><div class="ico">🟧</div><h3>{{f3T}}</h3><p>{{f3}}</p></div>
+        <div class="card feat"><div class="ico">🛑</div><h3>{{f4T}}</h3><p>{{f4}}</p></div>
+        <div class="card feat"><div class="ico">🔑</div><h3>{{f5T}}</h3><p>{{f5}}</p></div>
+        <div class="card feat"><div class="ico">⚡</div><h3>{{f6T}}</h3><p>{{f6}}</p></div>
+        <div class="card feat"><div class="ico">🌍</div><h3>{{f7T}}</h3><p>{{f7}}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <h2>{{dlTitle}}</h2>
+      <p class="small" id="detected">{{dlSub}}</p>
+      <div class="dl">
+        <div class="card" data-os="win">
+          <span class="tag">Windows 10 / 11</span><h3>Windows</h3>
+          <p class="small">{{dlWin}}</p>
+          <a class="btn btn-main" data-link="win" href="#">{{dlWinBtn}}</a>
+        </div>
+        <div class="card" data-os="mac">
+          <span class="tag">macOS 11+</span><h3>Mac</h3>
+          <p class="small">{{dlMac}}</p>
+          <a class="btn btn-main" data-link="mac" href="#">{{dlMacBtn}}</a>
+        </div>
+        <div class="card" data-os="cros">
+          <span class="tag">Chromebook</span><h3>ChromeOS</h3>
+          <p class="small">{{dlCros}}</p>
+          <a class="btn btn-main" data-link="web" href="#">{{dlCrosBtn}}</a>
+        </div>
+      </div>
+      <p class="small" id="linuxLine">{{dlLinux}} <a data-link="linux" href="#">AppImage</a> · <a data-link="web" href="#">{{webApp}}</a></p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2>{{faqTitle}}</h2>
+      {{faqHtml}}
+    </div>
+  </section>
+
+  <section id="donate">
+    <div class="wrap">
+      <div class="donate">
+        <h2>{{donTitle}}</h2>
+        <p>{{don1}}</p>
+        <ul class="why">
+          <li>🔒 <b>{{donW1T}}</b> {{donW1}}</li>
+          <li>🖥️ <b>{{donW2T}}</b> {{donW2}}</li>
+          <li>🛡️ <b>{{donW3T}}</b> {{donW3}}</li>
+          <li>🤝 <b>{{donW4T}}</b> {{donW4}}</li>
+        </ul>
+        <p>{{don2}}</p>
+        <div id="ppContainer" class="pp-box"></div>
+        <a id="ppBtn" class="btn btn-pp" href="#" target="_blank" rel="noopener">{{donBtn}}</a>
+        <p class="small" style="color:#bcd9dc;margin-top:12px">{{donNote}}</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="divider"></div>
+    <p>© <span id="yr"></span> Celulap · <a href="/privacy.html">{{privacyPolicy}}</a> · <a href="#faq">{{help}}</a> · <a href="mailto:privacy@celulap.com">privacy@celulap.com</a></p>
+    <p class="small">{{footerSeo}}</p>
+  </div>
+</footer>
+
+<script>window.T = {{jsT}};</script>
+<script>{{script}}</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://celulap.com/sitemap.xml
