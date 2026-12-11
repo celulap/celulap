@@ -42,7 +42,7 @@ const PAYPAL = {
   } else load();
 })();
 // Until the Windows/Mac apps are published on GitHub, send everyone to the web app.
-const DESKTOP_READY = false; // ← change to true after the first GitHub Release has the installers
+const DESKTOP_READY = true; // installers are live on GitHub Releases
 if (!DESKTOP_READY) {
   document.querySelectorAll('[data-link="win"],[data-link="mac"]').forEach(a => {
     a.textContent = T.comingSoon; a.removeAttribute("data-link"); a.classList.remove("btn-main"); a.classList.add("btn-out");

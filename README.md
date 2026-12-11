@@ -1,4 +1,24 @@
-# Celulap: private, consent-first remote help
+<p align="center"><img src="docs/avatar.png" width="120" alt="Celulap"></p>
+
+<h1 align="center">Celulap</h1>
+<p align="center"><b>Free, private remote help from someone you trust.</b><br>
+You approve every connection 🛡️ · Encrypted end to end 🔒 · No ads 💛 · 25 languages 🌍</p>
+
+<p align="center">
+<a href="https://celulap.com"><b>🌐 celulap.com</b></a> ·
+<a href="https://app.celulap.com"><b>💻 Open the web app</b></a> ·
+<a href="https://github.com/celulap/celulap/releases/latest"><b>⬇ Download for Windows / Mac / Linux</b></a>
+</p>
+
+| 🪟 Windows | 🍎 Mac | 🐧 Linux | 💻 Chromebook |
+|---|---|---|---|
+| [Celulap-Setup.exe](https://github.com/celulap/celulap/releases/latest/download/Celulap-Setup.exe) | [Celulap.dmg](https://github.com/celulap/celulap/releases/latest/download/Celulap.dmg) | [Celulap.AppImage](https://github.com/celulap/celulap/releases/latest/download/Celulap.AppImage) | [app.celulap.com](https://app.celulap.com) |
+
+> **First launch:** Windows may say "Windows protected your PC". Click **More info → Run anyway**. On a Mac, right-click the app → **Open** → **Open**. (The apps aren't code-signed yet.)
+
+---
+
+## About the code
 
 Celulap lets a trusted helper **see**, and with permission **control**, another person's computer to fix problems. Privacy is built into the design:
 
