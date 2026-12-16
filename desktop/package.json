@@ -59,7 +59,9 @@
         "NSScreenCaptureUsageDescription": "Celulap shares your screen only after you approve a helper's request."
       },
       "artifactName": "Celulap.${ext}",
-      "identity": null
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "notarize": false
     },
     "linux": {
       "target": [

@@ -1,8 +1,10 @@
 # Builds the Windows, macOS and Linux installers on GitHub's computers.
 #   • Publishing a GitHub Release (tag like v1.0.0) builds and attaches the files automatically.
 #   • "Run workflow" (Actions tab) rebuilds and attaches to the release tag you type in.
-# Optional code signing: add CSC_LINK + CSC_KEY_PASSWORD (Windows/Mac certificate) and, for Mac
-# notarization, APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_TEAM_ID in Settings → Secrets → Actions.
+# Optional code signing (Settings → Secrets and variables → Actions):
+#   Mac:     MAC_CERT_P12_BASE64 + MAC_CERT_PASSWORD (Developer ID Application certificate)
+#            and, to notarize, APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_TEAM_ID.
+#   Windows: CSC_LINK + CSC_KEY_PASSWORD.
 # Without them the apps are built unsigned (Windows/Mac show a one-time warning).
 name: Build desktop app
 on:
@@ -37,20 +39,37 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Build installer
         env:
-          SIGN_LINK: ${{ secrets.CSC_LINK }}
-          SIGN_PASS: ${{ secrets.CSC_KEY_PASSWORD }}
+          WIN_CERT: ${{ secrets.CSC_LINK }}
+          WIN_CERT_PASS: ${{ secrets.CSC_KEY_PASSWORD }}
+          MAC_CERT: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          MAC_CERT_PASS: ${{ secrets.MAC_CERT_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          if [ -n "$SIGN_LINK" ]; then
-            export CSC_LINK="$SIGN_LINK" CSC_KEY_PASSWORD="$SIGN_PASS"
+          EXTRA=""
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            if [ -n "$MAC_CERT" ]; then
+              echo "Signing the Mac app with your Developer ID certificate."
+              export CSC_LINK="$MAC_CERT" CSC_KEY_PASSWORD="$MAC_CERT_PASS"
+              EXTRA="-c.mac.hardenedRuntime=true"
+              if [ -n "$APPLE_ID" ] && [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
+                echo "Sending the Mac app to Apple for notarization."
+                EXTRA="$EXTRA -c.mac.notarize=true"
+              else
+                echo "Apple ID secrets missing: signed but NOT notarized."
+              fi
+            else
+              echo "No Mac certificate set: building unsigned."
+              export CSC_IDENTITY_AUTO_DISCOVERY=false
+              EXTRA="-c.mac.identity=null"
+            fi
+          elif [ "$RUNNER_OS" = "Windows" ] && [ -n "$WIN_CERT" ]; then
+            export CSC_LINK="$WIN_CERT" CSC_KEY_PASSWORD="$WIN_CERT_PASS"
           else
-            echo "No signing certificate set: building unsigned."
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
-          if [ -z "$APPLE_ID" ]; then unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; fi
-          npm run ${{ matrix.cmd }}
+          npm run ${{ matrix.cmd }} -- $EXTRA
       - uses: actions/upload-artifact@v4
         with:
           name: celulap-${{ matrix.os }}
