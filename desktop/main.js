@@ -8,6 +8,18 @@ const { app, BrowserWindow, ipcMain, globalShortcut, session, desktopCapturer, s
 const path = require('path');
 const fs = require('fs');
 
+// ---------- crash safety ----------
+// Problems are written to celulap.log (Celulap menu → Open log file) instead of crashing silently.
+function logLine(...a) {
+  try { fs.appendFileSync(path.join(app.getPath('userData'), 'celulap.log'), `[${new Date().toISOString()}] ${a.join(' ')}\n`); } catch {}
+}
+process.on('uncaughtException', (e) => logLine('error:', e && e.stack || e));
+process.on('unhandledRejection', (e) => logLine('promise error:', e && e.stack || e));
+
+// If the graphics driver crashed last time, start without hardware graphics (much steadier on older PCs).
+const gpuFlag = () => path.join(app.getPath('userData'), 'no-gpu');
+try { if (fs.existsSync(gpuFlag())) { app.disableHardwareAcceleration(); } } catch {}
+
 let nut = null;
 try { nut = require('@nut-tree-fork/nut-js'); } catch (e) { console.warn('Input library unavailable — view-only mode.', e.message); }
 
@@ -45,6 +57,13 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file://')) { e.preventDefault(); shell.openExternal(url); } });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.on('closed', () => { win = null; stopSession(); });
+  // If the window's page crashes or freezes, reload it instead of leaving a blank window.
+  win.webContents.on('render-process-gone', (e, d) => {
+    logLine('window crashed:', d.reason);
+    stopSession();
+    if (win && d.reason !== 'clean-exit') setTimeout(() => win && win.reload(), 500);
+  });
+  win.on('unresponsive', () => logLine('window not responding'));
 }
 
 function showBanner(peer, mode, text, stopLabel, dir) {
@@ -114,6 +133,17 @@ async function toScreen(x, y) {
 }
 
 let queue = Promise.resolve();
+// Mouse moves are combined: if several arrive while the mouse is busy, only the newest is used.
+// This stops the pointer from lagging behind on slow connections.
+let pendingMove = null, moveBusy = false;
+function queueMove(m) {
+  pendingMove = m;
+  if (moveBusy) return;
+  moveBusy = true;
+  queue = queue.then(async () => {
+    while (pendingMove) { const next = pendingMove; pendingMove = null; await applyInput(next); }
+  }).catch(() => {}).finally(() => { moveBusy = false; if (pendingMove) queueMove(pendingMove); });
+}
 async function applyInput(m) {
   if (!nut || !control.active || control.mode !== 'control' || !m || typeof m.t !== 'string') return;
   const { mouse, keyboard } = nut;
@@ -146,7 +176,11 @@ async function applyInput(m) {
 // ---------- IPC ----------
 const cfg = { serverUrl: 'http://localhost:8080' };
 ipcMain.on('celulap:info', (e) => { e.returnValue = { serverUrl: cfg.serverUrl, canControl: canControl(), platform: process.platform }; });
-ipcMain.on('celulap:input', (e, m) => { if (e.sender === win?.webContents) queue = queue.then(() => applyInput(m)).catch(() => {}); });
+ipcMain.on('celulap:input', (e, m) => {
+  if (e.sender !== win?.webContents || !m) return;
+  if (m.t === 'mm') return queueMove(m);
+  queue = queue.then(() => applyInput(m)).catch(() => {});
+});
 ipcMain.on('celulap:focus', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
 ipcMain.on('celulap:stop', () => stopSession());
 ipcMain.on('celulap:session', (e, s) => {
@@ -162,7 +196,18 @@ ipcMain.on('celulap:session', (e, s) => {
 });
 
 // ---------- startup ----------
+// Graphics driver crashed: remember it, and restart Celulap without hardware graphics.
+app.on('child-process-gone', (e, d) => {
+  logLine('helper process stopped:', d.type, d.reason);
+  if (d.type === 'GPU' && d.reason !== 'clean-exit') {
+    try {
+      if (!fs.existsSync(gpuFlag())) { fs.writeFileSync(gpuFlag(), 'Graphics crashed once; running without hardware graphics.'); app.relaunch(); app.exit(0); }
+    } catch {}
+  }
+});
+
 app.whenReady().then(() => {
+  logLine('Celulap', app.getVersion(), 'starting on', process.platform, process.arch, nut ? '(control ready)' : '(view-only)');
   Object.assign(cfg, loadConfig());
   if (nut) { nut.mouse.config.autoDelayMs = 0; nut.keyboard.config.autoDelayMs = 0; }
 
@@ -182,6 +227,7 @@ app.whenReady().then(() => {
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
     { label: 'Celulap', submenu: [
       { label: 'Open settings file', click: () => shell.openPath(cfg.file) },
+      { label: 'Open log file', click: () => shell.openPath(path.join(app.getPath('userData'), 'celulap.log')) },
       { label: 'Emergency stop (Ctrl/⌘+Alt+Shift+X)', click: stopSession },
       { type: 'separator' }, { role: 'quit' }
     ] },

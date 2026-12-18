@@ -1,7 +1,7 @@
 {
   "name": "celulap",
   "productName": "Celulap",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Private, consent-first remote help",
   "main": "main.js",
   "author": "Celulap",

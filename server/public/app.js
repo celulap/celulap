@@ -24,7 +24,7 @@
     th: 'ไทย', 'zh-CN': '简体中文', 'zh-TW': '繁體中文', ja: '日本語', ko: '한국어', tl: 'Filipino', sw: 'Kiswahili'
   };
   const RTL = new Set(['ar', 'fa', 'ur']);
-  const VERSION = '1.1.0'; // bump on every release so browsers fetch fresh files
+  const VERSION = '1.2.0'; // bump on every release so browsers fetch fresh files
   // English for messages created in code (page text keeps its own English).
   const EN = {
     noSessions: 'No sessions yet.', historyOff: 'History is off.', gotHelp: 'Got help', helped: 'Helped',
@@ -221,13 +221,15 @@
     if (!S.token) return;
     const ws = new WebSocket(`${WS_BASE}/ws?token=${encodeURIComponent(S.token)}`);
     S.ws = ws;
-    ws.onopen = () => { S.wsRetry = 0; };
+    ws.onopen = () => { S.wsRetry = 0; if (S.sessionId) ws.send(JSON.stringify({ type: 'resume', sessionId: S.sessionId })); };
     ws.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch { return; } onSignal(m); };
     ws.onclose = (ev) => {
       if (S.ws !== ws) return;
       if (ev.code === 4001) { signOut(); return; }
-      if (S.sessionId) endSession(t('lostServer'));
-      const delay = Math.min(15000, 1000 * 2 ** S.wsRetry++);
+      // A session keeps going on a server blip: the video and control link is direct between
+      // the two computers. We just reconnect quietly (faster while a session is open).
+      if (S.sessionId && !(S.pc && ['connected', 'connecting', 'new'].includes(S.pc.connectionState))) endSession(t('lostServer'));
+      const delay = S.sessionId ? Math.min(3000, 500 * 2 ** S.wsRetry++) : Math.min(15000, 1000 * 2 ** S.wsRetry++);
       setTimeout(connectWs, delay); // reconnect with backoff — friendly to flaky networks
     };
   }
@@ -242,8 +244,9 @@
       case 'waiting': $('joinStatus').textContent = tr(m.message); break;
       case 'denied': $('joinStatus').textContent = tr(m.reason); break;
       case 'paired': onPaired(m); break;
-      case 'signal': onRtcSignal(m.data); break;
+      case 'signal': onRtcSignal(m.data, m.sessionId); break;
       case 'mode': S.mode = m.mode; updateViewerUi(); break;
+      case 'resumed': if (m.sessionId === S.sessionId && S.role === 'viewer' && m.mode) { S.mode = m.mode; updateViewerUi(); } break;
       case 'ended': endSession(tr(m.reason), true); break;
     }
   }
@@ -294,6 +297,7 @@
 
   function setHostMode(mode) {
     S.mode = mode; wsSend({ type: 'mode', sessionId: S.sessionId, mode });
+    sendDirect({ t: 'mode', v: mode });
     updateHostBanner();
   }
   function updateHostBanner() {
@@ -311,15 +315,24 @@
   if (native) native.onStop(() => endSession(t('youEnded')));
 
   // ---------------- pairing + WebRTC ----------------
+  // Signals that arrive before we're ready (common on slow internet) wait here instead of being lost.
+  let earlySignals = [], pendingIce = [];
   async function onPaired(m) {
     hideCode();
     Object.assign(S, { sessionId: m.sessionId, role: m.role, mode: m.mode, peer: m.peer, startedAt: Date.now() });
     const { iceServers } = await api('/api/ice', null, 'GET').catch(() => ({ iceServers: [] }));
+    if (S.sessionId !== m.sessionId) return; // ended while we waited
     const pc = new RTCPeerConnection({ iceServers: iceServers || [] });
-    S.pc = pc;
+    S.pc = pc; pendingIce = [];
     pc.onicecandidate = (e) => e.candidate && wsSend({ type: 'signal', sessionId: S.sessionId, data: { ice: e.candidate } });
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed') endSession(t('connFailed'));
+      if (pc !== S.pc) return;
+      if (pc.connectionState === 'failed') {
+        // One retry before giving up: ask for a fresh network path (helps on flaky mobile data).
+        if (S.role === 'host' && !S.iceRestarted) { S.iceRestarted = true; restartIce(pc); }
+        else endSession(t('connFailed'));
+      }
+      if (pc.connectionState === 'connected') S.iceRestarted = false;
       if (S.role === 'viewer') updateViewerUi();
     };
 
@@ -329,29 +342,75 @@
       const track = S.stream.getVideoTracks()[0];
       const sender = pc.addTrack(track, S.stream);
       S.sender = sender;
-      const dc = pc.createDataChannel('input', { ordered: true });
-      wireDataChannel(dc);
+      wireDataChannel(pc.createDataChannel('input', { ordered: true }));
+      // Mouse moves go on a "don't wait, don't resend" lane so a lost packet never holds up clicks or typing.
+      wireDataChannel(pc.createDataChannel('move', { ordered: false, maxRetransmits: 0 }));
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       wsSend({ type: 'signal', sessionId: S.sessionId, data: { sdp: pc.localDescription } });
+      S.quality = 'auto';
       applyQuality('auto');
+      startAutoQuality(pc);
     } else {
       show('viewViewer'); updateViewerUi();
       pc.ontrack = (e) => { $('remoteVideo').srcObject = e.streams[0]; };
       pc.ondatachannel = (e) => wireDataChannel(e.channel);
     }
+    const early = earlySignals.filter((d) => d.sid === m.sessionId); earlySignals = [];
+    for (const d of early) await onRtcSignal(d.data);
   }
 
-  async function onRtcSignal(d) {
-    const pc = S.pc; if (!pc || !d) return;
+  async function restartIce(pc) {
+    try {
+      const offer = await pc.createOffer({ iceRestart: true });
+      await pc.setLocalDescription(offer);
+      wsSend({ type: 'signal', sessionId: S.sessionId, data: { sdp: pc.localDescription } });
+    } catch { endSession(t('connFailed')); }
+  }
+
+  // "Auto" quality watches the connection and drops to the slow-internet setting by itself,
+  // then goes back up when things get better.
+  function startAutoQuality(pc) {
+    let slowCount = 0, goodCount = 0, current = 'auto';
+    const timer = setInterval(async () => {
+      if (pc !== S.pc || pc.connectionState === 'closed') return clearInterval(timer);
+      if (S.quality !== 'auto') { current = S.quality; return; }
+      let bw = null, rtt = null, lost = 0, sent = 0;
+      try {
+        (await pc.getStats()).forEach((r) => {
+          if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') {
+            if (r.availableOutgoingBitrate) bw = r.availableOutgoingBitrate;
+            if (r.currentRoundTripTime) rtt = r.currentRoundTripTime;
+          }
+          if (r.type === 'remote-inbound-rtp' && r.kind === 'video') { lost = r.fractionLost || 0; }
+          if (r.type === 'outbound-rtp' && r.kind === 'video') sent = r.bytesSent;
+        });
+      } catch { return; }
+      if (!sent) return;
+      const slow = (bw !== null && bw < 450_000) || (rtt !== null && rtt > 0.7) || lost > 0.08;
+      const good = (bw === null || bw > 900_000) && (rtt === null || rtt < 0.35) && lost < 0.02;
+      slowCount = slow ? slowCount + 1 : 0; goodCount = good ? goodCount + 1 : 0;
+      if (current !== 'low' && slowCount >= 2) { current = 'low'; applyQuality('low'); }
+      else if (current === 'low' && goodCount >= 5) { current = 'auto'; applyQuality('auto'); }
+    }, 2000);
+  }
+
+  async function onRtcSignal(d, sid) {
+    const pc = S.pc;
+    if (!d) return;
+    if (!pc) { if (sid && sid === S.sessionId) earlySignals.push({ sid, data: d }); return; }
     try {
       if (d.sdp) {
         await pc.setRemoteDescription(d.sdp);
+        for (const c of pendingIce.splice(0)) await pc.addIceCandidate(c).catch(() => {});
         if (d.sdp.type === 'offer') {
           await pc.setLocalDescription(await pc.createAnswer());
           wsSend({ type: 'signal', sessionId: S.sessionId, data: { sdp: pc.localDescription } });
         }
-      } else if (d.ice) await pc.addIceCandidate(d.ice);
+      } else if (d.ice) {
+        if (!pc.remoteDescription) pendingIce.push(d.ice);
+        else await pc.addIceCandidate(d.ice);
+      }
     } catch (err) { console.warn('signal error', err); }
   }
 
@@ -365,11 +424,13 @@
   }
 
   function wireDataChannel(dc) {
-    S.dc = dc;
+    if (dc.label === 'move') S.dcMove = dc; else S.dc = dc;
     dc.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.t === 'end') return endSession(tr('The session was ended.'), true);
+      if (S.role === 'viewer' && m.t === 'mode' && (m.v === 'view' || m.v === 'control')) { S.mode = m.v; return updateViewerUi(); }
       if (S.role === 'host') {
-        if (m.t === 'q') return applyQuality(m.v);
+        if (m.t === 'q') { if (QUALITY[m.v]) { S.quality = m.v; applyQuality(m.v); } return; }
         // Input is applied only if the host granted control — enforced on the host's own machine.
         if (S.mode === 'control' && native && native.canControl) native.input(m);
       }
@@ -386,10 +447,14 @@
   }
   $('quality').onchange = (e) => sendInput({ t: 'q', v: e.target.value }, true);
   function sendInput(m, always) {
-    if (!S.dc || S.dc.readyState !== 'open') return;
     if (!always && S.mode !== 'control') return;
-    S.dc.send(JSON.stringify(m));
+    const lane = m.t === 'mm' && S.dcMove && S.dcMove.readyState === 'open' ? S.dcMove : S.dc;
+    if (!lane || lane.readyState !== 'open') return;
+    // On a very slow link, skip mouse moves while older data is still waiting to go out.
+    if (m.t === 'mm' && lane.bufferedAmount > 16 * 1024) return;
+    lane.send(JSON.stringify(m));
   }
+  function sendDirect(m) { if (S.dc && S.dc.readyState === 'open') try { S.dc.send(JSON.stringify(m)); } catch {} }
   function pos(e) {
     // Map to the visible video area (handles letterboxing), normalized 0..1.
     const r = video.getBoundingClientRect(), vw = video.videoWidth || r.width, vh = video.videoHeight || r.height;
@@ -425,12 +490,13 @@
   // ---------------- end ----------------
   function endSession(reason, fromServer) {
     if (S.sessionId) {
-      if (!fromServer) wsSend({ type: 'end', sessionId: S.sessionId });
+      if (!fromServer) { wsSend({ type: 'end', sessionId: S.sessionId }); sendDirect({ t: 'end' }); }
       addHistory({ when: S.startedAt, role: S.role, peer: S.peer, mode: S.mode, dur: Date.now() - S.startedAt });
     }
     if (S.stream) S.stream.getTracks().forEach((t) => t.stop());
     if (S.pc) S.pc.close();
-    Object.assign(S, { pc: null, dc: null, stream: null, sender: null, sessionId: null, mode: null, role: null });
+    Object.assign(S, { pc: null, dc: null, dcMove: null, stream: null, sender: null, sessionId: null, mode: null, role: null, iceRestarted: false });
+    earlySignals = []; pendingIce = [];
     $('remoteVideo').srcObject = null;
     $('hostBanner').classList.add('hidden');
     if (native) native.sessionState({ active: false });

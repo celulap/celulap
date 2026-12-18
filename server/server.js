@@ -137,7 +137,10 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 256 * 1024 })
 const clients = new Map();   // ws -> { user, code, sessionId }
 const codes = new Map();     // code -> { hostWs, expires }
 const pending = new Map();   // requestId -> { hostWs, viewerWs, code, expires }
-const sessions = new Map();  // sessionId -> { hostWs, viewerWs, mode }
+const sessions = new Map();  // sessionId -> { hostWs, viewerWs, mode, hostId, viewerId, hostName, viewerName }
+// If someone's internet blips, their side of a session waits this long for them to come back.
+// The video and control link is peer-to-peer, so it usually keeps working the whole time.
+const RESUME_GRACE_MS = 90 * 1000;
 
 function send(ws, msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 
@@ -160,6 +163,7 @@ function endSession(sessionId, reason, from) {
   const s = sessions.get(sessionId);
   if (!s) return;
   sessions.delete(sessionId);
+  if (s.graceTimer) clearTimeout(s.graceTimer);
   for (const ws of [s.hostWs, s.viewerWs]) {
     const c = clients.get(ws);
     if (c && c.sessionId === sessionId) c.sessionId = null;
@@ -175,12 +179,32 @@ function cleanup(ws) {
     if (p.hostWs === ws) { send(p.viewerWs, { type: 'denied', reason: 'The other person went offline.' }); pending.delete(id); }
     else if (p.viewerWs === ws) { send(p.hostWs, { type: 'request-cancelled', requestId: id }); pending.delete(id); }
   }
-  if (c.sessionId) endSession(c.sessionId, 'The other person disconnected.', ws);
+  if (c.sessionId) {
+    // Don't end the session on a network blip: keep it open so this person can reconnect.
+    const s = sessions.get(c.sessionId);
+    if (s) {
+      if (s.hostWs === ws) s.hostWs = null;
+      if (s.viewerWs === ws) s.viewerWs = null;
+      if (!s.hostWs && !s.viewerWs) endSession(c.sessionId, 'The other person disconnected.', ws);
+      else {
+        const id = c.sessionId;
+        if (s.graceTimer) clearTimeout(s.graceTimer);
+        s.graceTimer = setTimeout(() => {
+          const cur = sessions.get(id);
+          if (cur && (!cur.hostWs || !cur.viewerWs)) endSession(id, 'The other person disconnected.');
+        }, RESUME_GRACE_MS);
+        s.graceTimer.unref?.();
+      }
+    }
+  }
   clients.delete(ws);
 }
 
 function disconnectUser(userId) {
-  for (const [ws, c] of clients) if (c.user.id === userId) ws.close(4001, 'account deleted');
+  for (const [ws, c] of clients) if (c.user.id === userId) {
+    if (c.sessionId) endSession(c.sessionId, 'The session was ended.', ws);
+    ws.close(4001, 'account deleted');
+  }
 }
 
 wss.on('connection', (ws, req) => {
@@ -252,9 +276,13 @@ wss.on('connection', (ws, req) => {
         codes.delete(p.code);
         me.code = null;
         const sessionId = crypto.randomUUID();
-        sessions.set(sessionId, { hostWs: ws, viewerWs: p.viewerWs, mode: decision, startedAt: Date.now() });
-        me.sessionId = sessionId;
         const viewer = clients.get(p.viewerWs);
+        sessions.set(sessionId, {
+          hostWs: ws, viewerWs: p.viewerWs, mode: decision, startedAt: Date.now(),
+          hostId: me.user.id, viewerId: viewer ? viewer.user.id : null,
+          hostName: me.user.username, viewerName: viewer ? viewer.user.username : '?'
+        });
+        me.sessionId = sessionId;
         if (viewer) viewer.sessionId = sessionId;
         send(ws, { type: 'paired', sessionId, role: 'host', mode: decision, peer: viewer ? viewer.user.username : '' });
         send(p.viewerWs, { type: 'paired', sessionId, role: 'viewer', mode: decision, peer: me.user.username });
@@ -273,6 +301,18 @@ wss.on('connection', (ws, req) => {
           s.mode = msg.mode;
           send(s.viewerWs, { type: 'mode', sessionId: msg.sessionId, mode: msg.mode });
         }
+        break;
+      }
+      // Came back after a network blip: re-attach to the session we were in.
+      case 'resume': {
+        const s = sessions.get(msg.sessionId);
+        if (!s) return send(ws, { type: 'ended', sessionId: msg.sessionId, reason: 'The session was ended.' });
+        if (s.hostId === me.user.id && !s.hostWs) s.hostWs = ws;
+        else if (s.viewerId === me.user.id && !s.viewerWs) s.viewerWs = ws;
+        else if (s.hostWs !== ws && s.viewerWs !== ws) return;
+        me.sessionId = msg.sessionId;
+        if (s.hostWs && s.viewerWs && s.graceTimer) { clearTimeout(s.graceTimer); s.graceTimer = null; }
+        send(ws, { type: 'resumed', sessionId: msg.sessionId, mode: s.mode });
         break;
       }
       case 'end': {
@@ -312,7 +352,7 @@ const live = {
   onlineUsers: () => new Set([...clients.values()].map((c) => c.user.id)),
   listSessions: () => [...sessions].map(([id, s]) => ({
     id, mode: s.mode, startedAt: s.startedAt,
-    host: clients.get(s.hostWs)?.user.username || '?', helper: clients.get(s.viewerWs)?.user.username || '?'
+    host: s.hostName || '?', helper: s.viewerName || '?'
   })),
   endSession: (id) => { if (!sessions.has(id)) return false; endSession(id, 'The session was ended by an administrator.'); return true; },
   disconnectUser

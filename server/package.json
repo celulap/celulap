@@ -1,6 +1,6 @@
 {
   "name": "celulap-server",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Celulap account + signaling server. Never sees screen or keyboard data.",
   "main": "server.js",
   "type": "commonjs",
