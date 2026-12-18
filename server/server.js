@@ -114,11 +114,37 @@ app.post('/api/delete-account', requireAuth, (req, res) => {
 
 // ICE (STUN/TURN) settings for WebRTC. Set TURN_URL/TURN_USER/TURN_PASS for
 // networks where direct peer-to-peer connections are blocked.
-app.get('/api/ice', requireAuth, (req, res) => {
-  const iceServers = [{ urls: (process.env.STUN_URLS || 'stun:stun.l.google.com:19302').split(',') }];
-  if (process.env.TURN_URL) {
+// Network helpers for WebRTC. STUN finds a direct path; TURN is a relay used only when a direct
+// path is blocked (strict routers, mobile carriers, offices). The relay only forwards encrypted
+// packets — it can't see the screen. Set CF_TURN_KEY_ID + CF_TURN_API_TOKEN (Cloudflare Realtime
+// TURN) or TURN_URL + TURN_USER + TURN_PASS (any TURN server) to turn it on.
+const STUN = (process.env.STUN_URLS || 'stun:stun.cloudflare.com:3478,stun:stun.l.google.com:19302').split(',');
+async function cloudflareTurn() {
+  const id = process.env.CF_TURN_KEY_ID, token = process.env.CF_TURN_API_TOKEN;
+  if (!id || !token || typeof fetch !== 'function') return null;
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(id)}/credentials/generate-ice-servers`, {
+      method: 'POST', signal: ctl.signal,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ttl: 6 * 60 * 60 })
+    });
+    clearTimeout(t);
+    if (!r.ok) { console.warn('TURN credentials failed:', r.status); return null; }
+    const j = await r.json();
+    const list = Array.isArray(j.iceServers) ? j.iceServers : j.iceServers ? [j.iceServers] : [];
+    return list.length ? list : null;
+  } catch (e) { console.warn('TURN credentials failed:', e.message); return null; }
+}
+app.get('/api/ice', requireAuth, async (req, res) => {
+  if (limited('ice:' + req.user.id, 60, 60 * 60 * 1000)) return res.json({ iceServers: [{ urls: STUN }] });
+  const iceServers = [{ urls: STUN }];
+  const cf = await cloudflareTurn();
+  if (cf) iceServers.push(...cf);
+  else if (process.env.TURN_URL) {
     iceServers.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER, credential: process.env.TURN_PASS });
   }
+  res.setHeader('Cache-Control', 'no-store');
   res.json({ iceServers });
 });
 
